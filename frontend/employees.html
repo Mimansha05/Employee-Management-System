@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employees</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="employees">
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <p class="app-name">Employee Management System</p>
+            <div class="topbar-actions">
+                <a href="dashboard.html" class="button button-secondary">Back</a>
+                <button type="button" id="logoutButton" class="button button-secondary">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="page">
+        <section class="container">
+            <div id="employeesMessage" class="message" aria-live="polite"></div>
+            <div class="filter-row">
+                <label class="field">
+                    <span>Search by name</span>
+                    <input type="text" id="searchInput" placeholder="Enter name">
+                </label>
+                <label class="field">
+                    <span>Department</span>
+                    <select id="departmentFilter">
+                        <option value="">All departments</option>
+                    </select>
+                </label>
+                <button type="button" id="filterButton" class="button">Apply</button>
+            </div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Department</th>
+                            <th>Job</th>
+                        </tr>
+                    </thead>
+                    <tbody id="employeesTableBody">
+                        <tr>
+                            <td colspan="3" class="empty-cell">Loading...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

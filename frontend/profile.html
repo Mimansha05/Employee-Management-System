@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="profile">
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <p class="app-name">Employee Management System</p>
+            <div class="topbar-actions">
+                <a href="dashboard.html" class="button button-secondary">Back</a>
+                <button type="button" id="logoutButton" class="button button-secondary">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="page">
+        <section class="container section-box">
+            <div id="profileMessage" class="message" aria-live="polite"></div>
+            <div class="details-list">
+                <div class="detail-row"><span>Name</span><strong id="profileName">Loading...</strong></div>
+                <div class="detail-row"><span>Email</span><strong id="profileEmail">Loading...</strong></div>
+                <div class="detail-row"><span>Role</span><strong id="profileRole">Loading...</strong></div>
+                <div class="detail-row"><span>Department</span><strong id="profileDepartment">Loading...</strong></div>
+                <div class="detail-row"><span>Job</span><strong id="profileJob">Loading...</strong></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

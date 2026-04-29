@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="login">
+    <main class="page page-center">
+        <section class="container form-container">
+            <h1 class="title">Employee Management System</h1>
+            <form id="loginForm" class="form">
+                <div id="loginMessage" class="message" aria-live="polite"></div>
+
+                <label class="field" for="username">
+                    <span>Username</span>
+                    <input type="text" id="username" name="username" required>
+                </label>
+
+                <label class="field" for="password">
+                    <span>Password</span>
+                    <input type="password" id="password" name="password" required>
+                </label>
+
+                <button type="submit" id="loginButton" class="button">Login</button>
+            </form>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

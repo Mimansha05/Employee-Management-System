@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="dashboard">
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div>
+                <p class="app-name">Employee Management System</p>
+                <p id="roleText" class="subtle-text"></p>
+            </div>
+            <button type="button" id="logoutButton" class="button button-secondary">Logout</button>
+        </div>
+    </header>
+
+    <main class="page">
+        <section class="container actions">
+            <div id="dashboardMessage" class="message" aria-live="polite"></div>
+            <a href="profile.html" class="button action-button">Profile</a>
+            <a href="employees.html" class="button action-button">View Employees</a>
+            <a href="add-employee.html" id="addEmployeeLink" class="button action-button">Add Employee</a>
+        </section>
+        <section class="container section-box stats-section">
+            <div id="statsMessage" class="message" aria-live="polite"></div>
+            <div class="details-list">
+                <div class="detail-row"><span>Total Employees</span><strong id="totalEmployees">Loading...</strong></div>
+            </div>
+            <ul id="departmentStats" class="simple-list">
+                <li>Loading...</li>
+            </ul>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
