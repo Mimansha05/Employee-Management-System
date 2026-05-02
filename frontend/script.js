@@ -1,4 +1,6 @@
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = window.location.port === "5000"
+    ? window.location.origin
+    : "http://localhost:5000";
 const TOKEN_KEY = "token";
 const USER_KEY = "user";
 
@@ -16,6 +18,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     bindLogout();
+    initializeShell(page, user);
 
     if (page === "dashboard") {
         initializeDashboardPage(user);
@@ -30,6 +33,27 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
         initializeEmployeesPage();
+    }
+
+    if (page === "projects") {
+        if (!requireRoles(["Admin", "HR"])) {
+            return;
+        }
+        initializeProjectsPage();
+    }
+
+    if (page === "dependents") {
+        if (!requireRoles(["Admin", "HR"])) {
+            return;
+        }
+        initializeDependentsPage();
+    }
+
+    if (page === "departments") {
+        if (!requireRoles(["Admin", "HR"])) {
+            return;
+        }
+        initializeDepartmentsPage();
     }
 
     if (page === "add-employee") {
@@ -47,12 +71,26 @@ function initializeLoginPage() {
         setMessage("loginMessage", "error", flashMessage);
     }
 
-    if (getToken() && getCurrentUser()) {
-        window.location.href = "dashboard.html";
-        return;
+    clearAuth();
+
+    const form = document.getElementById("loginForm");
+    if (form) {
+        form.addEventListener("submit", handleLogin);
     }
 
-    document.getElementById("loginForm").addEventListener("submit", handleLogin);
+    checkBackendStatus();
+}
+
+async function checkBackendStatus() {
+    try {
+        await fetch(`${API_BASE_URL}/api/status`);
+    } catch (error) {
+        setMessage(
+            "loginMessage",
+            "error",
+            "Backend is not reachable. Start the server with npm start and open http://localhost:5000/app/index.html."
+        );
+    }
 }
 
 async function handleLogin(event) {
@@ -96,10 +134,13 @@ async function handleLogin(event) {
 }
 
 function initializeDashboardPage(user) {
-    document.getElementById("roleText").textContent = `Role: ${user.role}`;
+    const roleText = document.getElementById("roleText");
+    if (roleText) {
+        roleText.textContent = user.role ? `Role: ${user.role}` : "";
+    }
 
     const addEmployeeLink = document.getElementById("addEmployeeLink");
-    if (user.role !== "Admin") {
+    if (addEmployeeLink && user.role !== "Admin") {
         addEmployeeLink.remove();
     }
 
@@ -117,13 +158,30 @@ async function loadStats() {
 
     try {
         const data = await apiRequest("/api/stats");
-        document.getElementById("totalEmployees").textContent = String(data.data.total_employees);
-        document.getElementById("departmentStats").innerHTML = data.data.employees_per_department
+        const totalEmployees = document.getElementById("totalEmployees");
+        const departmentStats = document.getElementById("departmentStats");
+
+        if (totalEmployees) {
+            totalEmployees.textContent = String(data.data.total_employees);
+        }
+
+        if (departmentStats) {
+            departmentStats.innerHTML = data.data.employees_per_department
             .map((item) => `<li>${escapeHtml(item.department_name)}: ${escapeHtml(item.employee_count)}</li>`)
             .join("");
+        }
     } catch (error) {
-        document.getElementById("totalEmployees").textContent = "Unavailable";
-        document.getElementById("departmentStats").innerHTML = "<li>Unable to load stats.</li>";
+        const totalEmployees = document.getElementById("totalEmployees");
+        const departmentStats = document.getElementById("departmentStats");
+
+        if (totalEmployees) {
+            totalEmployees.textContent = "Unavailable";
+        }
+
+        if (departmentStats) {
+            departmentStats.innerHTML = "<li>Unable to load stats.</li>";
+        }
+
         setMessage("statsMessage", "error", error.message || "Failed to load stats.");
     }
 }
@@ -158,14 +216,22 @@ async function initializeEmployeesPage() {
 }
 
 function bindEmployeeFilters() {
-    document.getElementById("filterButton").addEventListener("click", loadEmployees);
-    document.getElementById("searchInput").addEventListener("keydown", (event) => {
+    const filterButton = document.getElementById("filterButton");
+    const searchInput = document.getElementById("searchInput");
+    const departmentFilter = document.getElementById("departmentFilter");
+
+    if (!filterButton || !searchInput || !departmentFilter) {
+        return;
+    }
+
+    filterButton.addEventListener("click", loadEmployees);
+    searchInput.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
             event.preventDefault();
             loadEmployees();
         }
     });
-    document.getElementById("departmentFilter").addEventListener("change", loadEmployees);
+    departmentFilter.addEventListener("change", loadEmployees);
 }
 
 async function loadDepartmentFilters() {
@@ -184,6 +250,10 @@ async function loadDepartmentFilters() {
 
 async function loadEmployees() {
     const tbody = document.getElementById("employeesTableBody");
+    if (!tbody) {
+        return;
+    }
+
     clearMessage("employeesMessage");
 
     try {
@@ -208,7 +278,7 @@ async function loadEmployees() {
         if (!employees.length) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="3" class="empty-cell">No employees found.</td>
+                    <td colspan="4" class="empty-cell">No employees found.</td>
                 </tr>
             `;
             return;
@@ -217,48 +287,154 @@ async function loadEmployees() {
         tbody.innerHTML = employees.map((employee) => `
             <tr>
                 <td>${escapeHtml(employee.name)}</td>
+                <td>${escapeHtml(employee.email)}</td>
                 <td>${escapeHtml(employee.department_name)}</td>
-                <td>${escapeHtml(employee.job_title)}</td>
+                <td>${escapeHtml(employee.supervisor_name || "No supervisor")}</td>
             </tr>
         `).join("");
     } catch (error) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="3" class="empty-cell">Unable to load employees.</td>
+                <td colspan="4" class="empty-cell">Unable to load employees.</td>
             </tr>
         `;
         setMessage("employeesMessage", "error", error.message || "Failed to load employees.");
     }
 }
 
+async function initializeProjectsPage() {
+    await loadProjects();
+}
+
+async function loadProjects() {
+    const tbody = document.getElementById("projectsTableBody");
+    if (!tbody) {
+        return;
+    }
+
+    clearMessage("projectsMessage");
+
+    try {
+        const data = await apiRequest("/api/employees-with-projects");
+        const employees = Array.isArray(data.data) ? data.data : [];
+        const rows = employees.flatMap((employee) => {
+            const projects = Array.isArray(employee.projects) ? employee.projects : [];
+            return projects.map((project) => ({
+                employeeName: employee.name,
+                projectName: project.name,
+                hours: project.hours
+            }));
+        });
+
+        renderTableRows(tbody, rows, ["employeeName", "projectName", "hours"], 3, "No project assignments found.");
+    } catch (error) {
+        renderTableError(tbody, 3, "Unable to load project assignments.");
+        setMessage("projectsMessage", "error", error.message || "Failed to load project assignments.");
+    }
+}
+
+async function initializeDependentsPage() {
+    await loadDependents();
+}
+
+async function loadDependents() {
+    const tbody = document.getElementById("dependentsTableBody");
+    if (!tbody) {
+        return;
+    }
+
+    clearMessage("dependentsMessage");
+
+    try {
+        const data = await apiRequest("/api/employees-with-dependents");
+        const employees = Array.isArray(data.data) ? data.data : [];
+        const rows = employees.flatMap((employee) => {
+            const dependents = Array.isArray(employee.dependents) ? employee.dependents : [];
+            return dependents.map((dependent) => ({
+                employeeName: employee.name,
+                dependentName: dependent.dependent_name,
+                relationship: dependent.relationship
+            }));
+        });
+
+        renderTableRows(tbody, rows, ["employeeName", "dependentName", "relationship"], 3, "No dependents found.");
+    } catch (error) {
+        renderTableError(tbody, 3, "Unable to load dependents.");
+        setMessage("dependentsMessage", "error", error.message || "Failed to load dependents.");
+    }
+}
+
+async function initializeDepartmentsPage() {
+    await loadDepartmentLocations();
+}
+
+async function loadDepartmentLocations() {
+    const tbody = document.getElementById("departmentsTableBody");
+    if (!tbody) {
+        return;
+    }
+
+    clearMessage("departmentsMessage");
+
+    try {
+        const data = await apiRequest("/api/departments-with-locations");
+        const departments = Array.isArray(data.data) ? data.data : [];
+        const rows = departments.map((department) => ({
+            departmentName: department.department_name,
+            locations: Array.isArray(department.locations) && department.locations.length
+                ? department.locations.join(", ")
+                : "No locations"
+        }));
+
+        renderTableRows(tbody, rows, ["departmentName", "locations"], 2, "No departments found.");
+    } catch (error) {
+        renderTableError(tbody, 2, "Unable to load departments.");
+        setMessage("departmentsMessage", "error", error.message || "Failed to load departments.");
+    }
+}
+
 function initializeAddEmployeePage() {
     loadEmployeeFormOptions();
-    document.getElementById("addEmployeeForm").addEventListener("submit", handleAddEmployee);
+    const form = document.getElementById("addEmployeeForm");
+    if (form) {
+        form.addEventListener("submit", handleAddEmployee);
+    }
 }
 
 async function loadEmployeeFormOptions() {
     clearMessage("addEmployeeMessage");
 
     try {
-        const data = await apiRequest("/api/employee-form-options");
+        const [optionsData, employeesData] = await Promise.all([
+            apiRequest("/api/employee-form-options"),
+            apiRequest("/api/employees")
+        ]);
         populateSelect(
             "department_id",
-            data.data.departments,
+            optionsData.data.departments,
             "department_id",
             "department_name"
         );
         populateSelect(
             "job_id",
-            data.data.jobs,
+            optionsData.data.jobs,
             "job_id",
             "job_title"
         );
         populateSelect(
             "user_id",
-            data.data.users,
+            optionsData.data.users,
             "user_id",
             "username"
         );
+        if (document.getElementById("supervisor_id")) {
+            populateSelect(
+                "supervisor_id",
+                employeesData.data || [],
+                "employee_id",
+                "name"
+            );
+        }
     } catch (error) {
         setMessage("addEmployeeMessage", "error", error.message || "Failed to load form options.");
     }
@@ -269,12 +445,16 @@ async function handleAddEmployee(event) {
     clearMessage("addEmployeeMessage");
 
     const button = document.getElementById("addEmployeeButton");
+    const supervisorSelect = document.getElementById("supervisor_id");
     const payload = {
         name: document.getElementById("name").value.trim(),
         email: document.getElementById("email").value.trim(),
         department_id: Number(document.getElementById("department_id").value),
         job_id: Number(document.getElementById("job_id").value),
-        user_id: Number(document.getElementById("user_id").value)
+        user_id: Number(document.getElementById("user_id").value),
+        supervisor_id: supervisorSelect && supervisorSelect.value
+            ? Number(supervisorSelect.value)
+            : null
     };
 
     if (!payload.name || !payload.email) {
@@ -289,6 +469,11 @@ async function handleAddEmployee(event) {
 
     if ([payload.department_id, payload.job_id, payload.user_id].some((value) => !Number.isInteger(value) || value <= 0)) {
         setMessage("addEmployeeMessage", "error", "Department ID, Job ID, and User ID must be valid numbers.");
+        return;
+    }
+
+    if (payload.supervisor_id !== null && (!Number.isInteger(payload.supervisor_id) || payload.supervisor_id <= 0)) {
+        setMessage("addEmployeeMessage", "error", "Supervisor ID must be a valid number.");
         return;
     }
 
@@ -316,11 +501,24 @@ function bindLogout() {
     }
 }
 
+function initializeShell(page, user) {
+    document.querySelectorAll("[data-nav]").forEach((link) => {
+        if (link.dataset.nav === page) {
+            link.classList.add("is-active");
+        }
+    });
+
+    document.querySelectorAll("[data-user-name]").forEach((element) => {
+        element.textContent = user.username || "User";
+    });
+}
+
 function requireAuth() {
     const token = getToken();
     const user = getCurrentUser();
 
     if (!token || !user) {
+        clearAuth();
         redirectToLogin("Please login to continue.");
         return null;
     }
@@ -355,6 +553,7 @@ async function apiRequest(endpoint, options = {}) {
     const data = await response.json().catch(() => ({}));
 
     if (response.status === 401) {
+        clearAuth();
         redirectToLogin("Session expired. Please login again.");
         throw new Error(data.error || "Unauthorized.");
     }
@@ -367,9 +566,13 @@ async function apiRequest(endpoint, options = {}) {
 }
 
 function logout() {
+    clearAuth();
+    redirectToLogin();
+}
+
+function clearAuth() {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
-    redirectToLogin();
 }
 
 function redirectToLogin(message = "") {
@@ -417,6 +620,10 @@ function validateEmail(email) {
 
 function populateSelect(elementId, items, valueKey, labelKey) {
     const select = document.getElementById(elementId);
+    if (!select) {
+        return;
+    }
+
     const firstOption = select.querySelector("option");
 
     select.innerHTML = "";
@@ -430,6 +637,39 @@ function populateSelect(elementId, items, valueKey, labelKey) {
         option.textContent = `${item[valueKey]} - ${item[labelKey]}`;
         select.appendChild(option);
     });
+}
+
+function renderTableRows(tbody, rows, keys, colspan, emptyMessage) {
+    if (!tbody) {
+        return;
+    }
+
+    if (!rows.length) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="${colspan}" class="empty-cell">${escapeHtml(emptyMessage)}</td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = rows.map((row) => `
+        <tr>
+            ${keys.map((key) => `<td>${escapeHtml(row[key] ?? "-")}</td>`).join("")}
+        </tr>
+    `).join("");
+}
+
+function renderTableError(tbody, colspan, message) {
+    if (!tbody) {
+        return;
+    }
+
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="${colspan}" class="empty-cell">${escapeHtml(message)}</td>
+        </tr>
+    `;
 }
 
 function escapeHtml(value) {

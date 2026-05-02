@@ -44,10 +44,13 @@ const getAllEmployees = async (req, res) => {
         d.department_name,
         e.job_id,
         j.job_title,
-        e.user_id
+        e.user_id,
+        e.supervisor_id,
+        s.name AS supervisor_name
       FROM Employee e
       JOIN Department d ON e.department_id = d.department_id
       JOIN Job j ON e.job_id = j.job_id
+      LEFT JOIN Employee s ON e.supervisor_id = s.employee_id
       ${whereClause}
       ORDER BY e.employee_id
     `;
@@ -76,7 +79,7 @@ const getAllEmployees = async (req, res) => {
  */
 const addEmployee = (req, res) => {
   try {
-    const { name, email, department_id, job_id, user_id } = req.body;
+    const { name, email, department_id, job_id, user_id, supervisor_id } = req.body;
 
     // Validate input
     if (!name || !email || !department_id || !job_id || !user_id) {
@@ -85,13 +88,23 @@ const addEmployee = (req, res) => {
       });
     }
 
+    const hasSupervisor = supervisor_id !== undefined && supervisor_id !== null && supervisor_id !== '';
+    const supervisorId = hasSupervisor ? Number(supervisor_id) : null;
+
+    if (hasSupervisor && (!Number.isInteger(supervisorId) || supervisorId <= 0)) {
+      return res.status(400).json({ error: 'supervisor_id must be a valid employee ID' });
+    }
+
     Promise.all([
       queryAsync('SELECT department_id FROM Department WHERE department_id = ?', [department_id]),
       queryAsync('SELECT job_id FROM Job WHERE job_id = ?', [job_id]),
       queryAsync('SELECT user_id FROM User WHERE user_id = ?', [user_id]),
-      queryAsync('SELECT employee_id FROM Employee WHERE email = ?', [email])
+      queryAsync('SELECT employee_id FROM Employee WHERE email = ?', [email]),
+      supervisorId
+        ? queryAsync('SELECT employee_id FROM Employee WHERE employee_id = ?', [supervisorId])
+        : Promise.resolve([])
     ])
-      .then(([departmentRows, jobRows, userRows, emailRows]) => {
+      .then(([departmentRows, jobRows, userRows, emailRows, supervisorRows]) => {
         if (!departmentRows.length) {
           return res.status(400).json({ error: 'Invalid department ID' });
         }
@@ -108,14 +121,18 @@ const addEmployee = (req, res) => {
           return res.status(400).json({ error: 'Email already exists' });
         }
 
+        if (supervisorId && !supervisorRows.length) {
+          return res.status(400).json({ error: 'Invalid supervisor ID' });
+        }
+
         const query = `
-          INSERT INTO Employee (name, email, department_id, job_id, user_id)
-          VALUES (?, ?, ?, ?, ?)
+          INSERT INTO Employee (name, email, department_id, job_id, user_id, supervisor_id)
+          VALUES (?, ?, ?, ?, ?, ?)
         `;
 
         db.query(
           query,
-          [name, email, department_id, job_id, user_id],
+          [name, email, department_id, job_id, user_id, supervisorId],
           (err, result) => {
             if (err) {
               console.error('Database error:', err);
@@ -183,11 +200,14 @@ const getProfile = async (req, res) => {
         e.employee_id,
         e.name,
         e.email,
+        e.supervisor_id,
+        s.name AS supervisor_name,
         d.department_name,
         j.job_title
       FROM User u
       JOIN Role r ON u.role_id = r.role_id
       LEFT JOIN Employee e ON u.user_id = e.user_id
+      LEFT JOIN Employee s ON e.supervisor_id = s.employee_id
       LEFT JOIN Department d ON e.department_id = d.department_id
       LEFT JOIN Job j ON e.job_id = j.job_id
       WHERE u.user_id = ?
@@ -215,6 +235,8 @@ const getProfile = async (req, res) => {
           employee_id: user.employee_id,
           name: user.name,
           email: user.email,
+          supervisor_id: user.supervisor_id,
+          supervisor_name: user.supervisor_name,
           department: user.department_name,
           job_title: user.job_title
         } : null
@@ -244,6 +266,235 @@ const getDepartments = async (req, res) => {
   } catch (error) {
     console.error('Database error:', error);
     res.status(500).json({ error: 'Failed to fetch departments' });
+  }
+};
+
+/**
+ * POST /projects/:projectId/employees
+ * Assigns an employee to a project or updates existing assigned hours
+ * Accessible by: Admin, HR
+ */
+const assignEmployeeToProject = async (req, res) => {
+  try {
+    const projectId = Number(req.params.projectId);
+    const employeeId = Number(req.body.employee_id || req.body.emp_id);
+    const hours = Number(req.body.hours);
+
+    if (!Number.isInteger(projectId) || projectId <= 0) {
+      return res.status(400).json({ error: 'Valid project ID is required' });
+    }
+
+    if (!Number.isInteger(employeeId) || employeeId <= 0) {
+      return res.status(400).json({ error: 'Valid employee_id is required' });
+    }
+
+    if (!Number.isFinite(hours) || hours < 0) {
+      return res.status(400).json({ error: 'hours must be a non-negative number' });
+    }
+
+    const [employeeRows, projectRows] = await Promise.all([
+      queryAsync('SELECT employee_id FROM Employee WHERE employee_id = ?', [employeeId]),
+      queryAsync('SELECT project_id FROM Project WHERE project_id = ?', [projectId])
+    ]);
+
+    if (!employeeRows.length) {
+      return res.status(400).json({ error: 'Invalid employee ID' });
+    }
+
+    if (!projectRows.length) {
+      return res.status(400).json({ error: 'Invalid project ID' });
+    }
+
+    await queryAsync(
+      `
+        INSERT INTO Works_On (emp_id, project_id, hours)
+        VALUES (?, ?, ?)
+        ON DUPLICATE KEY UPDATE hours = VALUES(hours)
+      `,
+      [employeeId, projectId, hours]
+    );
+
+    res.status(201).json({
+      message: 'Employee assigned to project successfully',
+      data: {
+        employee_id: employeeId,
+        project_id: projectId,
+        hours
+      }
+    });
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ error: 'Failed to assign employee to project' });
+  }
+};
+
+/**
+ * GET /employees-with-projects
+ * Fetch employees and their project assignments
+ * Accessible by: Admin, HR
+ */
+const getEmployeesWithProjects = async (req, res) => {
+  try {
+    const rows = await queryAsync(`
+      SELECT
+        e.employee_id,
+        e.name,
+        e.email,
+        e.department_id,
+        d.department_name,
+        p.project_id,
+        p.name AS project_name,
+        p.location,
+        w.hours
+      FROM Employee e
+      JOIN Department d ON e.department_id = d.department_id
+      LEFT JOIN Works_On w ON e.employee_id = w.emp_id
+      LEFT JOIN Project p ON w.project_id = p.project_id
+      ORDER BY e.employee_id, p.project_id
+    `);
+
+    const employees = [];
+    const byEmployee = new Map();
+
+    rows.forEach((row) => {
+      if (!byEmployee.has(row.employee_id)) {
+        const employee = {
+          employee_id: row.employee_id,
+          name: row.name,
+          email: row.email,
+          department_id: row.department_id,
+          department_name: row.department_name,
+          projects: []
+        };
+
+        byEmployee.set(row.employee_id, employee);
+        employees.push(employee);
+      }
+
+      if (row.project_id) {
+        byEmployee.get(row.employee_id).projects.push({
+          project_id: row.project_id,
+          name: row.project_name,
+          location: row.location,
+          hours: row.hours
+        });
+      }
+    });
+
+    res.json({
+      message: 'Employees with projects fetched successfully',
+      count: employees.length,
+      data: employees
+    });
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ error: 'Failed to fetch employees with projects' });
+  }
+};
+
+/**
+ * GET /employees-with-dependents
+ * Fetch employees and their dependents
+ * Accessible by: Admin, HR
+ */
+const getEmployeesWithDependents = async (req, res) => {
+  try {
+    const rows = await queryAsync(`
+      SELECT
+        e.employee_id,
+        e.name,
+        e.email,
+        dep.dependent_name,
+        dep.sex,
+        dep.bdate,
+        dep.relationship
+      FROM Employee e
+      LEFT JOIN Dependent dep ON e.employee_id = dep.emp_id
+      ORDER BY e.employee_id, dep.dependent_name
+    `);
+
+    const employees = [];
+    const byEmployee = new Map();
+
+    rows.forEach((row) => {
+      if (!byEmployee.has(row.employee_id)) {
+        const employee = {
+          employee_id: row.employee_id,
+          name: row.name,
+          email: row.email,
+          dependents: []
+        };
+
+        byEmployee.set(row.employee_id, employee);
+        employees.push(employee);
+      }
+
+      if (row.dependent_name) {
+        byEmployee.get(row.employee_id).dependents.push({
+          dependent_name: row.dependent_name,
+          sex: row.sex,
+          bdate: row.bdate,
+          relationship: row.relationship
+        });
+      }
+    });
+
+    res.json({
+      message: 'Employees with dependents fetched successfully',
+      count: employees.length,
+      data: employees
+    });
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ error: 'Failed to fetch employees with dependents' });
+  }
+};
+
+/**
+ * GET /departments-with-locations
+ * Fetch departments and their stored locations
+ * Accessible by: Admin, HR
+ */
+const getDepartmentsWithLocations = async (req, res) => {
+  try {
+    const rows = await queryAsync(`
+      SELECT
+        d.department_id,
+        d.department_name,
+        dl.location
+      FROM Department d
+      LEFT JOIN Dept_Locations dl ON d.department_id = dl.department_id
+      ORDER BY d.department_id, dl.location
+    `);
+
+    const departments = [];
+    const byDepartment = new Map();
+
+    rows.forEach((row) => {
+      if (!byDepartment.has(row.department_id)) {
+        const department = {
+          department_id: row.department_id,
+          department_name: row.department_name,
+          locations: []
+        };
+
+        byDepartment.set(row.department_id, department);
+        departments.push(department);
+      }
+
+      if (row.location) {
+        byDepartment.get(row.department_id).locations.push(row.location);
+      }
+    });
+
+    res.json({
+      message: 'Departments with locations fetched successfully',
+      count: departments.length,
+      data: departments
+    });
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ error: 'Failed to fetch departments with locations' });
   }
 };
 
@@ -284,5 +535,9 @@ module.exports = {
   getProfile,
   getEmployeeFormOptions,
   getDepartments,
-  getStats
+  getStats,
+  assignEmployeeToProject,
+  getEmployeesWithProjects,
+  getEmployeesWithDependents,
+  getDepartmentsWithLocations
 };

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dependents</title>
+    <link rel="stylesheet" href="style.css?v=4">
+</head>
+<body data-page="dependents">
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <p class="app-name">Employee MS</p>
+                <p class="brand-subtitle">Company dashboard</p>
+            </div>
+            <nav class="nav-list" aria-label="Main navigation">
+                <a href="dashboard.html" class="nav-link" data-nav="dashboard">Dashboard</a>
+                <a href="employees.html" class="nav-link" data-nav="employees">Employees</a>
+                <a href="projects.html" class="nav-link" data-nav="projects">Projects</a>
+                <a href="dependents.html" class="nav-link" data-nav="dependents">Dependents</a>
+                <a href="departments.html" class="nav-link" data-nav="departments">Departments</a>
+            </nav>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div>
+                    <p class="app-name">Dependents</p>
+                    <p class="subtle-text">Signed in as <span data-user-name>User</span></p>
+                </div>
+                <div class="topbar-actions">
+                    <a href="profile.html" class="button button-secondary">Profile</a>
+                    <button type="button" id="logoutButton" class="button">Logout</button>
+                </div>
+            </header>
+
+            <main class="content">
+                <div id="dependentsMessage" class="message" aria-live="polite"></div>
+                <section class="table-card">
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Employee Name</th>
+                                    <th>Dependent Name</th>
+                                    <th>Relationship</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dependentsTableBody">
+                                <tr>
+                                    <td colspan="3" class="empty-cell">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script src="script.js?v=4"></script>
+</body>
+</html>
+

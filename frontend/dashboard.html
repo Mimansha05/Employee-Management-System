@@ -4,37 +4,58 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-page="dashboard">
-    <header class="topbar">
-        <div class="container topbar-inner">
-            <div>
-                <p class="app-name">Employee Management System</p>
-                <p id="roleText" class="subtle-text"></p>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <p class="app-name">Employee MS</p>
+                <p class="brand-subtitle">Company dashboard</p>
             </div>
-            <button type="button" id="logoutButton" class="button button-secondary">Logout</button>
+            <nav class="nav-list" aria-label="Main navigation">
+                <a href="dashboard.html" class="nav-link" data-nav="dashboard">Dashboard</a>
+                <a href="employees.html" class="nav-link" data-nav="employees">Employees</a>
+                <a href="projects.html" class="nav-link" data-nav="projects">Projects</a>
+                <a href="dependents.html" class="nav-link" data-nav="dependents">Dependents</a>
+                <a href="departments.html" class="nav-link" data-nav="departments">Departments</a>
+            </nav>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div>
+                    <p class="app-name">Dashboard</p>
+                    <p class="subtle-text">Signed in as <span data-user-name>User</span></p>
+                    <p id="roleText" class="subtle-text"></p>
+                </div>
+                <div class="topbar-actions">
+                    <a href="profile.html" class="button button-secondary">Profile</a>
+                    <a href="add-employee.html" id="addEmployeeLink" class="button button-secondary">Add Employee</a>
+                    <button type="button" id="logoutButton" class="button">Logout</button>
+                </div>
+            </header>
+
+            <main class="content">
+                <div id="dashboardMessage" class="message" aria-live="polite"></div>
+                <section class="dashboard-grid">
+                    <div class="section-box">
+                        <p class="subtle-text">Total employees</p>
+                        <strong id="totalEmployees" class="stat-value">Loading...</strong>
+                    </div>
+                    <div class="section-box">
+                        <p class="subtle-text">Employees per department</p>
+                        <div id="statsMessage" class="message" aria-live="polite"></div>
+                        <ul id="departmentStats" class="simple-list">
+                            <li>Loading...</li>
+                        </ul>
+                    </div>
+                </section>
+            </main>
         </div>
-    </header>
+    </div>
 
-    <main class="page">
-        <section class="container actions">
-            <div id="dashboardMessage" class="message" aria-live="polite"></div>
-            <a href="profile.html" class="button action-button">Profile</a>
-            <a href="employees.html" class="button action-button">View Employees</a>
-            <a href="add-employee.html" id="addEmployeeLink" class="button action-button">Add Employee</a>
-        </section>
-        <section class="container section-box stats-section">
-            <div id="statsMessage" class="message" aria-live="polite"></div>
-            <div class="details-list">
-                <div class="detail-row"><span>Total Employees</span><strong id="totalEmployees">Loading...</strong></div>
-            </div>
-            <ul id="departmentStats" class="simple-list">
-                <li>Loading...</li>
-            </ul>
-        </section>
-    </main>
-
-    <script src="script.js"></script>
+    <script src="script.js?v=4"></script>
 </body>
 </html>
+

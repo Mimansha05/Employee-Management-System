@@ -24,6 +24,34 @@ router.get(
   employeeController.getDepartments
 );
 
+router.get(
+  '/departments-with-locations',
+  verifyToken,
+  authorize(['Admin', 'HR']),
+  employeeController.getDepartmentsWithLocations
+);
+
+router.get(
+  '/employees-with-projects',
+  verifyToken,
+  authorize(['Admin', 'HR']),
+  employeeController.getEmployeesWithProjects
+);
+
+router.get(
+  '/employees-with-dependents',
+  verifyToken,
+  authorize(['Admin', 'HR']),
+  employeeController.getEmployeesWithDependents
+);
+
+router.post(
+  '/projects/:projectId/employees',
+  verifyToken,
+  authorize(['Admin', 'HR']),
+  employeeController.assignEmployeeToProject
+);
+
 /**
  * POST /employees
  * Add a new employee

@@ -582,4 +582,33 @@ if (!allowedRoles.includes(req.user.role)) {
 
 ---
 
+## Full ER Schema APIs
+
+The backend now supports the expanded DBMS ER schema:
+
+- `Employee.supervisor_id`
+- `Project`
+- `Works_On`
+- `Dependent`
+- `Dept_Locations`
+
+Route summary:
+
+```txt
+GET  /api/employees
+POST /api/employees
+POST /api/projects/:projectId/employees
+GET  /api/employees-with-projects
+GET  /api/employees-with-dependents
+GET  /api/departments-with-locations
+```
+
+Detailed route definitions, SQL queries, and example JSON are documented in
+`ER_API_REFERENCE.md`.
+
+The upgraded dashboard pages, API integration examples, reusable table helper,
+and page structure are documented in `FRONTEND_ER_DASHBOARD.md`.
+
+---
+
 This reference guide covers all key concepts, patterns, and solutions used in the Employee Management System backend!

@@ -4,32 +4,52 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-page="profile">
-    <header class="topbar">
-        <div class="container topbar-inner">
-            <p class="app-name">Employee Management System</p>
-            <div class="topbar-actions">
-                <a href="dashboard.html" class="button button-secondary">Back</a>
-                <button type="button" id="logoutButton" class="button button-secondary">Logout</button>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <p class="app-name">Employee MS</p>
+                <p class="brand-subtitle">Company dashboard</p>
             </div>
+            <nav class="nav-list" aria-label="Main navigation">
+                <a href="dashboard.html" class="nav-link" data-nav="dashboard">Dashboard</a>
+                <a href="employees.html" class="nav-link" data-nav="employees">Employees</a>
+                <a href="projects.html" class="nav-link" data-nav="projects">Projects</a>
+                <a href="dependents.html" class="nav-link" data-nav="dependents">Dependents</a>
+                <a href="departments.html" class="nav-link" data-nav="departments">Departments</a>
+            </nav>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div>
+                    <p class="app-name">Profile</p>
+                    <p class="subtle-text">Signed in as <span data-user-name>User</span></p>
+                </div>
+                <div class="topbar-actions">
+                    <a href="dashboard.html" class="button button-secondary">Dashboard</a>
+                    <button type="button" id="logoutButton" class="button">Logout</button>
+                </div>
+            </header>
+
+            <main class="content">
+                <section class="section-box">
+                    <div id="profileMessage" class="message" aria-live="polite"></div>
+                    <div class="details-list">
+                        <div class="detail-row"><span>Name</span><strong id="profileName">Loading...</strong></div>
+                        <div class="detail-row"><span>Email</span><strong id="profileEmail">Loading...</strong></div>
+                        <div class="detail-row"><span>Role</span><strong id="profileRole">Loading...</strong></div>
+                        <div class="detail-row"><span>Department</span><strong id="profileDepartment">Loading...</strong></div>
+                        <div class="detail-row"><span>Job</span><strong id="profileJob">Loading...</strong></div>
+                    </div>
+                </section>
+            </main>
         </div>
-    </header>
+    </div>
 
-    <main class="page">
-        <section class="container section-box">
-            <div id="profileMessage" class="message" aria-live="polite"></div>
-            <div class="details-list">
-                <div class="detail-row"><span>Name</span><strong id="profileName">Loading...</strong></div>
-                <div class="detail-row"><span>Email</span><strong id="profileEmail">Loading...</strong></div>
-                <div class="detail-row"><span>Role</span><strong id="profileRole">Loading...</strong></div>
-                <div class="detail-row"><span>Department</span><strong id="profileDepartment">Loading...</strong></div>
-                <div class="detail-row"><span>Job</span><strong id="profileJob">Loading...</strong></div>
-            </div>
-        </section>
-    </main>
-
-    <script src="script.js"></script>
+    <script src="script.js?v=4"></script>
 </body>
 </html>
+

@@ -4,60 +4,87 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Add Employee</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-page="add-employee">
-    <header class="topbar">
-        <div class="container topbar-inner">
-            <p class="app-name">Employee Management System</p>
-            <div class="topbar-actions">
-                <a href="dashboard.html" class="button button-secondary">Back</a>
-                <button type="button" id="logoutButton" class="button button-secondary">Logout</button>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <p class="app-name">Employee MS</p>
+                <p class="brand-subtitle">Company dashboard</p>
             </div>
+            <nav class="nav-list" aria-label="Main navigation">
+                <a href="dashboard.html" class="nav-link" data-nav="dashboard">Dashboard</a>
+                <a href="employees.html" class="nav-link" data-nav="employees">Employees</a>
+                <a href="projects.html" class="nav-link" data-nav="projects">Projects</a>
+                <a href="dependents.html" class="nav-link" data-nav="dependents">Dependents</a>
+                <a href="departments.html" class="nav-link" data-nav="departments">Departments</a>
+            </nav>
+        </aside>
+
+        <div class="main-area">
+            <header class="topbar">
+                <div>
+                    <p class="app-name">Add Employee</p>
+                    <p class="subtle-text">Signed in as <span data-user-name>User</span></p>
+                </div>
+                <div class="topbar-actions">
+                    <a href="employees.html" class="button button-secondary">Employees</a>
+                    <button type="button" id="logoutButton" class="button">Logout</button>
+                </div>
+            </header>
+
+            <main class="content">
+                <section class="section-box">
+                    <form id="addEmployeeForm" class="form">
+                        <div id="addEmployeeMessage" class="message" aria-live="polite"></div>
+
+                        <label class="field" for="name">
+                            <span>Name</span>
+                            <input type="text" id="name" name="name" required>
+                        </label>
+
+                        <label class="field" for="email">
+                            <span>Email</span>
+                            <input type="email" id="email" name="email" required>
+                        </label>
+
+                        <label class="field" for="department_id">
+                            <span>Department</span>
+                            <select id="department_id" name="department_id" required>
+                                <option value="">Select department</option>
+                            </select>
+                        </label>
+
+                        <label class="field" for="job_id">
+                            <span>Job</span>
+                            <select id="job_id" name="job_id" required>
+                                <option value="">Select job</option>
+                            </select>
+                        </label>
+
+                        <label class="field" for="user_id">
+                            <span>User</span>
+                            <select id="user_id" name="user_id" required>
+                                <option value="">Select user</option>
+                            </select>
+                        </label>
+
+                        <label class="field" for="supervisor_id">
+                            <span>Supervisor</span>
+                            <select id="supervisor_id" name="supervisor_id">
+                                <option value="">No supervisor</option>
+                            </select>
+                        </label>
+
+                        <button type="submit" id="addEmployeeButton" class="button">Submit</button>
+                    </form>
+                </section>
+            </main>
         </div>
-    </header>
+    </div>
 
-    <main class="page">
-        <section class="container form-container">
-            <form id="addEmployeeForm" class="form">
-                <div id="addEmployeeMessage" class="message" aria-live="polite"></div>
-
-                <label class="field" for="name">
-                    <span>Name</span>
-                    <input type="text" id="name" name="name" required>
-                </label>
-
-                <label class="field" for="email">
-                    <span>Email</span>
-                    <input type="email" id="email" name="email" required>
-                </label>
-
-                <label class="field" for="department_id">
-                    <span>Department ID</span>
-                    <select id="department_id" name="department_id" required>
-                        <option value="">Select department</option>
-                    </select>
-                </label>
-
-                <label class="field" for="job_id">
-                    <span>Job ID</span>
-                    <select id="job_id" name="job_id" required>
-                        <option value="">Select job</option>
-                    </select>
-                </label>
-
-                <label class="field" for="user_id">
-                    <span>User ID</span>
-                    <select id="user_id" name="user_id" required>
-                        <option value="">Select user</option>
-                    </select>
-                </label>
-
-                <button type="submit" id="addEmployeeButton" class="button">Submit</button>
-            </form>
-        </section>
-    </main>
-
-    <script src="script.js"></script>
+    <script src="script.js?v=4"></script>
 </body>
 </html>
+

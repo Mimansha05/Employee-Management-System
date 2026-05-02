@@ -1,47 +1,28 @@
 const mysql = require("mysql2");
 
 /**
- * MySQL Database Connection
- * Connects to employee_system database
- * Update credentials as needed for your environment
+ * MySQL connection pool.
+ * The exported pool still supports db.query(...), so existing controllers work
+ * while allowing concurrent API requests during demos.
  */
-const db = mysql.createConnection({
+const db = mysql.createPool({
   host: process.env.DB_HOST || "localhost",
   user: process.env.DB_USER || "root",
   password: process.env.DB_PASSWORD || "mimo",
-  database: process.env.DB_NAME || "employee_system"
+  database: process.env.DB_NAME || "employee_system",
+  waitForConnections: true,
+  connectionLimit: Number(process.env.DB_CONNECTION_LIMIT || 10),
+  queueLimit: 0
 });
 
-/**
- * Connect to database and log status
- */
-db.connect((err) => {
+db.getConnection((err, connection) => {
   if (err) {
-    console.error("❌ Database connection failed:", err.message);
-    // Retry connection after 5 seconds
-    setTimeout(() => {
-      console.log("🔄 Retrying database connection...");
-      db.connect();
-    }, 5000);
-  } else {
-    console.log("✅ Connected to MySQL database: employee_system");
+    console.error("Database connection failed:", err.message);
+    return;
   }
-});
 
-/**
- * Handle connection errors after initial connection
- */
-db.on("error", (err) => {
-  console.error("❌ Database error:", err);
-  if (err.code === "PROTOCOL_CONNECTION_LOST") {
-    db.connect();
-  }
-  if (err.code === "ER_CON_COUNT_ERROR") {
-    setTimeout(() => db.connect(), 5000);
-  }
-  if (err.code === "PROTOCOL_ERROR") {
-    db.connect();
-  }
+  console.log(`Connected to MySQL database: ${process.env.DB_NAME || "employee_system"}`);
+  connection.release();
 });
 
 module.exports = db;
