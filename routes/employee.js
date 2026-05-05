@@ -39,6 +39,20 @@ router.get(
 );
 
 router.get(
+  '/employees/projects',
+  verifyToken,
+  authorize(['Admin', 'HR']),
+  employeeController.getEmployeeProjectAssignments
+);
+
+router.get(
+  '/employees/dependents',
+  verifyToken,
+  authorize(['Admin', 'HR']),
+  employeeController.getEmployeeDependents
+);
+
+router.get(
   '/employees-with-dependents',
   verifyToken,
   authorize(['Admin', 'HR']),

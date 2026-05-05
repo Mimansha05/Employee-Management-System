@@ -3,15 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <title>HR Analytics Dashboard</title>
+    <link rel="stylesheet" href="style.css?v=6">
 </head>
 <body data-page="dashboard">
     <div class="app-shell">
-        <aside class="sidebar">
+        <aside class="sidebar" id="sidebar">
             <div class="brand">
-                <p class="app-name">Employee MS</p>
-                <p class="brand-subtitle">Company dashboard</p>
+                <div class="brand-mark">HR</div>
+                <div>
+                    <p class="app-name">Employee MS</p>
+                    <p class="brand-subtitle">Analytics workspace</p>
+                </div>
             </div>
             <nav class="nav-list" aria-label="Main navigation">
                 <a href="dashboard.html" class="nav-link" data-nav="dashboard">Dashboard</a>
@@ -24,10 +27,13 @@
 
         <div class="main-area">
             <header class="topbar">
-                <div>
-                    <p class="app-name">Dashboard</p>
-                    <p class="subtle-text">Signed in as <span data-user-name>User</span></p>
-                    <p id="roleText" class="subtle-text"></p>
+                <div class="topbar-title">
+                    <button type="button" id="sidebarToggle" class="icon-button" aria-label="Toggle sidebar">☰</button>
+                    <div>
+                        <p class="eyebrow">HR management system</p>
+                        <h1 class="page-title">Analytics Dashboard</h1>
+                        <p class="subtle-text">Signed in as <span data-user-name>User</span> <span id="roleText"></span></p>
+                    </div>
                 </div>
                 <div class="topbar-actions">
                     <a href="profile.html" class="button button-secondary">Profile</a>
@@ -38,24 +44,72 @@
 
             <main class="content">
                 <div id="dashboardMessage" class="message" aria-live="polite"></div>
-                <section class="dashboard-grid">
-                    <div class="section-box">
-                        <p class="subtle-text">Total employees</p>
-                        <strong id="totalEmployees" class="stat-value">Loading...</strong>
+                <section id="dashboardLoading" class="skeleton-grid" aria-label="Loading dashboard">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </section>
+
+                <section class="dashboard-header">
+                    <div>
+                        <p class="eyebrow">Overview</p>
+                        <h2>Live HR analytics and dashboard insights</h2>
                     </div>
-                    <div class="section-box">
-                        <p class="subtle-text">Employees per department</p>
-                        <div id="statsMessage" class="message" aria-live="polite"></div>
-                        <ul id="departmentStats" class="simple-list">
-                            <li>Loading...</li>
-                        </ul>
-                    </div>
+                </section>
+
+                <section class="summary-grid" aria-label="Summary cards">
+                    <article class="metric-card">
+                        <span class="metric-icon">👥</span>
+                        <span class="metric-label">Total Employees</span>
+                        <strong id="totalEmployees" class="metric-value">0</strong>
+                        <span class="metric-note">Active records</span>
+                    </article>
+                    <article class="metric-card">
+                        <span class="metric-icon">🏢</span>
+                        <span class="metric-label">Departments</span>
+                        <strong id="totalDepartments" class="metric-value">0</strong>
+                        <span class="metric-note">Organization units</span>
+                    </article>
+                    <article class="metric-card">
+                        <span class="metric-icon">📋</span>
+                        <span class="metric-label">Projects</span>
+                        <strong id="totalProjects" class="metric-value">0</strong>
+                        <span class="metric-note">Unique projects</span>
+                    </article>
+                    <article class="metric-card">
+                        <span class="metric-icon">🔗</span>
+                        <span class="metric-label">Assignments</span>
+                        <strong id="totalAssignments" class="metric-value">0</strong>
+                        <span class="metric-note">Employee-project links</span>
+                    </article>
+                </section>
+
+                <section class="analytics-grid">
+                    <article class="insight-card insight-card-wide">
+                        <div class="card-heading">
+                            <div>
+                                <h2>Department Locations</h2>
+                                <p>Number of locations stored for each department</p>
+                            </div>
+                        </div>
+                        <div id="departmentLocationSummary" class="insight-list"></div>
+                    </article>
+
+                    <article class="insight-card">
+                        <div class="card-heading">
+                            <div>
+                                <h2>Dashboard Insights</h2>
+                                <p>Key workforce trends from the latest data snapshot</p>
+                            </div>
+                        </div>
+                        <div id="dashboardInsights" class="insight-list"></div>
+                    </article>
                 </section>
             </main>
         </div>
     </div>
 
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=7"></script>
 </body>
 </html>
-

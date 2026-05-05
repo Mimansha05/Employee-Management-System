@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Departments</title>
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body data-page="departments">
     <div class="app-shell">
@@ -24,9 +24,12 @@
 
         <div class="main-area">
             <header class="topbar">
-                <div>
+                <div class="topbar-title">
+                    <button type="button" id="sidebarToggle" class="icon-button" aria-label="Toggle sidebar">☰</button>
+                    <div>
                     <p class="app-name">Departments</p>
                     <p class="subtle-text">Signed in as <span data-user-name>User</span></p>
+                    </div>
                 </div>
                 <div class="topbar-actions">
                     <a href="profile.html" class="button button-secondary">Profile</a>
@@ -43,11 +46,12 @@
                                 <tr>
                                     <th>Department Name</th>
                                     <th>Locations</th>
+                                    <th>Employees</th>
                                 </tr>
                             </thead>
                             <tbody id="departmentsTableBody">
                                 <tr>
-                                    <td colspan="2" class="empty-cell">Loading...</td>
+                                    <td colspan="3" class="empty-cell">Loading...</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -57,7 +61,7 @@
         </div>
     </div>
 
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=5"></script>
 </body>
 </html>
 

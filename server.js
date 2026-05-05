@@ -4,6 +4,7 @@ const path = require("path");
 const db = require("./db");
 const authRoutes = require("./routes/auth");
 const employeeRoutes = require("./routes/employee");
+const analyticsRoutes = require("./routes/analytics");
 
 const app = express();
 
@@ -67,6 +68,9 @@ app.use("/api/auth", authRoutes);
 
 // Employee routes
 app.use("/api", employeeRoutes);
+
+// Analytics and dashboard routes
+app.use("/api", analyticsRoutes);
 
 /**
  * ==================== ERROR HANDLING ====================

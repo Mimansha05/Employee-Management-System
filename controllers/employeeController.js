@@ -1,4 +1,5 @@
 const db = require('../db');
+const employeeService = require('../services/employeeService');
 
 const queryAsync = (query, params = []) => {
   return new Promise((resolve, reject) => {
@@ -393,6 +394,46 @@ const getEmployeesWithProjects = async (req, res) => {
 };
 
 /**
+ * GET /employees/projects
+ * Fetch employee/project assignment rows
+ * Accessible by: Admin, HR
+ */
+const getEmployeeProjectAssignments = async (req, res) => {
+  try {
+    const data = await employeeService.getEmployeeProjectAssignments();
+
+    res.json({
+      message: 'Employee project assignments fetched successfully',
+      count: data.length,
+      data
+    });
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ error: 'Failed to fetch employee project assignments' });
+  }
+};
+
+/**
+ * GET /employees/dependents
+ * Fetch employee dependent rows
+ * Accessible by: Admin, HR
+ */
+const getEmployeeDependents = async (req, res) => {
+  try {
+    const data = await employeeService.getEmployeeDependents();
+
+    res.json({
+      message: 'Employee dependents fetched successfully',
+      count: data.length,
+      data
+    });
+  } catch (error) {
+    console.error('Database error:', error);
+    res.status(500).json({ error: 'Failed to fetch employee dependents' });
+  }
+};
+
+/**
  * GET /employees-with-dependents
  * Fetch employees and their dependents
  * Accessible by: Admin, HR
@@ -538,6 +579,8 @@ module.exports = {
   getStats,
   assignEmployeeToProject,
   getEmployeesWithProjects,
+  getEmployeeProjectAssignments,
+  getEmployeeDependents,
   getEmployeesWithDependents,
   getDepartmentsWithLocations
 };

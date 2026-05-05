@@ -1,4 +1,4 @@
-# Frontend ER Dashboard Reference
+# Modern Frontend ER Dashboard Reference
 
 The frontend remains a simple HTML/CSS/JavaScript app served from `/app`.
 It uses the existing JWT login flow and `fetch` calls in `frontend/script.js`.
@@ -8,28 +8,49 @@ It uses the existing JWT login flow and `fetch` calls in `frontend/script.js`.
 ```txt
 frontend/
   index.html            Login page
-  dashboard.html        Dashboard summary
+  dashboard.html        HR analytics dashboard with KPI cards and charts
   employees.html        Employee list with supervisor
   projects.html         Employee-project assignments
   dependents.html       Employee-dependent relationships
   departments.html      Department locations
   add-employee.html     Employee creation form
   profile.html          Current user profile
-  script.js             Auth, API calls, table rendering
-  style.css             Dashboard shell and table styling
+  script.js             Auth, API calls, table rendering, canvas charts
+  style.css             Dashboard shell, cards, charts, badges, loading states
 ```
 
 Every dashboard page uses the same basic layout:
 
 ```html
 <div class="app-shell">
-  <aside class="sidebar">Navigation links</aside>
+  <aside class="sidebar">Collapsible navigation links</aside>
   <div class="main-area">
     <header class="topbar">User, profile, logout</header>
     <main class="content">Page table or form</main>
   </div>
 </div>
 ```
+
+## Dashboard Analytics
+
+`frontend/dashboard.html` now shows:
+
+```txt
+Summary cards:
+Total Employees, Departments, Projects, Assignments
+
+Charts:
+Employees per Department
+Project Distribution by Department
+Hours per Project
+
+Insight panel:
+Department location counts
+```
+
+Charts are rendered with dependency-free canvas helpers in `frontend/script.js`.
+This keeps the demo simple to run: no React build, npm install, CDN, or Chart.js
+download is required.
 
 ## API Integration Example
 
@@ -81,7 +102,7 @@ async function loadProjects() {
         }));
     });
 
-    renderTableRows(tbody, rows, ["employeeName", "projectName", "hours"], 3, "No project assignments found.");
+    // The current implementation renders these rows with hour progress bars.
 }
 ```
 
@@ -114,7 +135,7 @@ Columns: Name, Email, Department, Supervisor
 
 Projects Page
 GET /api/employees-with-projects
-Columns: Employee Name, Project Name, Hours
+Columns: Employee Name, Project Name, Hours with progress bars
 
 Dependents Page
 GET /api/employees-with-dependents
@@ -122,7 +143,7 @@ Columns: Employee Name, Dependent Name, Relationship
 
 Departments Page
 GET /api/departments-with-locations
-Columns: Department Name, Locations
+Columns: Department Name, Location badges, Employee Count
 ```
 
 The goal is demo clarity: each page directly maps to one ER relationship or

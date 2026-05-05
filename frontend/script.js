@@ -4,6 +4,8 @@ const API_BASE_URL = window.location.port === "5000"
 const TOKEN_KEY = "token";
 const USER_KEY = "user";
 
+let dashboardState = null;
+
 document.addEventListener("DOMContentLoaded", () => {
     const page = document.body.dataset.page;
 
@@ -134,6 +136,8 @@ async function handleLogin(event) {
 }
 
 function initializeDashboardPage(user) {
+    console.log("Initializing dashboard page for user:", user);
+
     const roleText = document.getElementById("roleText");
     if (roleText) {
         roleText.textContent = user.role ? `Role: ${user.role}` : "";
@@ -150,39 +154,140 @@ function initializeDashboardPage(user) {
         setMessage("dashboardMessage", "error", flashMessage);
     }
 
-    loadStats();
+    console.log("Calling loadDashboardData");
+    loadDashboardData();
 }
 
-async function loadStats() {
-    clearMessage("statsMessage");
+async function loadDashboardData() {
+    clearMessage("dashboardMessage");
+    setDashboardLoading(true);
 
     try {
-        const data = await apiRequest("/api/stats");
-        const totalEmployees = document.getElementById("totalEmployees");
-        const departmentStats = document.getElementById("departmentStats");
-
-        if (totalEmployees) {
-            totalEmployees.textContent = String(data.data.total_employees);
-        }
-
-        if (departmentStats) {
-            departmentStats.innerHTML = data.data.employees_per_department
-            .map((item) => `<li>${escapeHtml(item.department_name)}: ${escapeHtml(item.employee_count)}</li>`)
-            .join("");
-        }
+        const data = await apiRequest("/api/dashboard");
+        dashboardState = data;
+        renderDashboard();
     } catch (error) {
-        const totalEmployees = document.getElementById("totalEmployees");
-        const departmentStats = document.getElementById("departmentStats");
+        console.error("Dashboard fetch error:", error);
+        resetDashboardDisplay();
+        setMessage("dashboardMessage", "error", error.message || "Unable to load dashboard data.");
+    } finally {
+        setDashboardLoading(false);
+    }
+}
 
-        if (totalEmployees) {
-            totalEmployees.textContent = "Unavailable";
+function renderDashboard() {
+    if (!dashboardState) {
+        console.warn("No dashboard state available");
+        return;
+    }
+
+    const summary = dashboardState.summary || {};
+
+    const totalEmployeesEl = document.getElementById("totalEmployees");
+    const totalDepartmentsEl = document.getElementById("totalDepartments");
+    const totalProjectsEl = document.getElementById("totalProjects");
+    const totalAssignmentsEl = document.getElementById("totalAssignments");
+
+    if (totalEmployeesEl) totalEmployeesEl.textContent = String(summary.employees ?? 0);
+    if (totalDepartmentsEl) totalDepartmentsEl.textContent = String(summary.departments ?? 0);
+    if (totalProjectsEl) totalProjectsEl.textContent = String(summary.projects ?? 0);
+    if (totalAssignmentsEl) totalAssignmentsEl.textContent = String(summary.assignments ?? 0);
+
+    renderLocationSummary(dashboardState.locations || []);
+    renderDashboardInsights(dashboardState);
+}
+
+function renderLocationSummary(locations) {
+    const container = document.getElementById("departmentLocationSummary");
+    if (!container) {
+        return;
+    }
+
+    if (!locations.length) {
+        container.innerHTML = `<p class="empty-cell">No department location data available.</p>`;
+        return;
+    }
+
+    container.innerHTML = locations
+        .map((item) => `
+            <div class="insight-item">
+                <span>${escapeHtml(item.department_name)}</span>
+                <strong>${escapeHtml(item.location_count)}</strong>
+            </div>
+        `)
+        .join("");
+}
+
+function renderDashboardInsights(data) {
+    const container = document.getElementById("dashboardInsights");
+    if (!container) {
+        return;
+    }
+
+    const topDepartment = (data.employeesPerDept || []).reduce((best, item) => {
+        if (!best || Number(item.employee_count) > Number(best.employee_count)) {
+            return item;
         }
+        return best;
+    }, null);
 
-        if (departmentStats) {
-            departmentStats.innerHTML = "<li>Unable to load stats.</li>";
+    const topProject = (data.projectDistribution || []).reduce((best, item) => {
+        if (!best || Number(item.assignment_count) > Number(best.assignment_count)) {
+            return item;
         }
+        return best;
+    }, null);
 
-        setMessage("statsMessage", "error", error.message || "Failed to load stats.");
+    const hoursProject = (data.hoursPerProject || []).reduce((best, item) => {
+        if (!best || Number(item.total_hours) > Number(best.total_hours)) {
+            return item;
+        }
+        return best;
+    }, null);
+
+    container.innerHTML = [
+        {
+            title: topDepartment ? topDepartment.department_name : "No data",
+            description: topDepartment ? `Largest workforce with ${topDepartment.employee_count} employees` : "No department insight available"
+        },
+        {
+            title: topProject ? topProject.project_name : "No data",
+            description: topProject ? `Most active project with ${topProject.assignment_count} assignments` : "No project insight available"
+        },
+        {
+            title: hoursProject ? `${hoursProject.total_hours} hrs` : "No hours",
+            description: hoursProject ? `Highest effort: ${hoursProject.project_name}` : "No hours insight available"
+        }
+    ]
+    .map((item) => `
+        <div class="insight-item">
+            <div>
+                <strong>${escapeHtml(item.title)}</strong>
+                <span>${escapeHtml(item.description)}</span>
+            </div>
+        </div>
+    `)
+    .join("");
+}
+
+function resetDashboardDisplay() {
+    ["totalEmployees", "totalDepartments", "totalProjects", "totalAssignments"].forEach((id) => {
+        const element = document.getElementById(id);
+        if (element) {
+            element.textContent = "—";
+        }
+    });
+
+    const summary = document.querySelectorAll(".insight-list, .insight-grid");
+    summary.forEach((section) => {
+        section.innerHTML = "";
+    });
+}
+
+function setDashboardLoading(isLoading) {
+    const loader = document.getElementById("dashboardLoading");
+    if (loader) {
+        loader.style.display = isLoading ? "grid" : "none";
     }
 }
 
@@ -684,4 +789,232 @@ function escapeHtml(value) {
 
         return map[character];
     });
+}
+
+/**
+ * Modern dashboard utilities.
+ * These functions intentionally keep the app static and dependency-free while
+ * providing reusable dashboard components.
+ */
+function initializeShell(page, user) {
+    document.querySelectorAll("[data-nav]").forEach((link) => {
+        if (link.dataset.nav === page) {
+            link.classList.add("is-active");
+        }
+    });
+
+    document.querySelectorAll("[data-user-name]").forEach((element) => {
+        element.textContent = user.username || "User";
+    });
+
+    const toggle = document.getElementById("sidebarToggle");
+    if (toggle) {
+        toggle.addEventListener("click", () => {
+            document.body.classList.toggle("sidebar-collapsed");
+        });
+    }
+}
+
+async function loadProjects() {
+    const tbody = document.getElementById("projectsTableBody");
+    if (!tbody) {
+        return;
+    }
+
+    clearMessage("projectsMessage");
+    renderTableLoading(tbody, 3);
+
+    try {
+        const data = await apiRequest("/api/employees-with-projects");
+        const rows = flattenAssignments(Array.isArray(data.data) ? data.data : []);
+        const maxHours = Math.max(...rows.map((row) => row.hours), 1);
+
+        if (!rows.length) {
+            renderTableError(tbody, 3, "No project assignments found.");
+            return;
+        }
+
+        tbody.innerHTML = rows.map((row) => {
+            const percent = Math.min(100, Math.round((row.hours / maxHours) * 100));
+            return `
+                <tr>
+                    <td>
+                        <strong>${escapeHtml(row.employeeName)}</strong>
+                        <span class="table-subtext">${escapeHtml(row.departmentName)}</span>
+                    </td>
+                    <td>${escapeHtml(row.projectName)}</td>
+                    <td>
+                        <div class="progress-cell">
+                            <span>${escapeHtml(row.hours)} hrs</span>
+                            <div class="progress-track"><span style="width: ${percent}%"></span></div>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join("");
+    } catch (error) {
+        renderTableError(tbody, 3, "Unable to load project assignments.");
+        setMessage("projectsMessage", "error", error.message || "Failed to load project assignments.");
+    }
+}
+
+async function loadDependents() {
+    const tbody = document.getElementById("dependentsTableBody");
+    if (!tbody) {
+        return;
+    }
+
+    clearMessage("dependentsMessage");
+    renderTableLoading(tbody, 3);
+
+    try {
+        const data = await apiRequest("/api/employees-with-dependents");
+        const employees = Array.isArray(data.data) ? data.data : [];
+        const rows = employees.flatMap((employee) => {
+            const dependents = Array.isArray(employee.dependents) ? employee.dependents : [];
+            return dependents.map((dependent) => ({
+                employeeName: employee.name,
+                dependentName: dependent.dependent_name,
+                relationship: dependent.relationship || "-"
+            }));
+        });
+
+        if (!rows.length) {
+            renderTableError(tbody, 3, "No dependents found.");
+            return;
+        }
+
+        tbody.innerHTML = rows.map((row) => `
+            <tr class="group-row">
+                <td><strong>${escapeHtml(row.employeeName)}</strong></td>
+                <td>${escapeHtml(row.dependentName)}</td>
+                <td><span class="tag tag-indigo">${escapeHtml(row.relationship)}</span></td>
+            </tr>
+        `).join("");
+    } catch (error) {
+        renderTableError(tbody, 3, "Unable to load dependents.");
+        setMessage("dependentsMessage", "error", error.message || "Failed to load dependents.");
+    }
+}
+
+async function loadDepartmentLocations() {
+    const tbody = document.getElementById("departmentsTableBody");
+    if (!tbody) {
+        return;
+    }
+
+    clearMessage("departmentsMessage");
+    renderTableLoading(tbody, 3);
+
+    try {
+        const [departmentsData, employeesData] = await Promise.all([
+            apiRequest("/api/departments-with-locations"),
+            apiRequest("/api/employees")
+        ]);
+
+        const departments = Array.isArray(departmentsData.data) ? departmentsData.data : [];
+        const employees = Array.isArray(employeesData.data) ? employeesData.data : [];
+        const employeeCounts = countBy(employees.map((employee) => ({
+            departmentName: employee.department_name
+        })), "departmentName");
+
+        if (!departments.length) {
+            renderTableError(tbody, 3, "No departments found.");
+            return;
+        }
+
+        tbody.innerHTML = departments.map((department) => {
+            const locations = Array.isArray(department.locations) && department.locations.length
+                ? department.locations
+                : ["No locations"];
+
+            return `
+                <tr>
+                    <td><strong>${escapeHtml(department.department_name)}</strong></td>
+                    <td>${locations.map((location) => `<span class="tag">${escapeHtml(location)}</span>`).join("")}</td>
+                    <td><span class="count-pill">${escapeHtml(employeeCounts[department.department_name] || 0)} employees</span></td>
+                </tr>
+            `;
+        }).join("");
+    } catch (error) {
+        renderTableError(tbody, 3, "Unable to load departments.");
+        setMessage("departmentsMessage", "error", error.message || "Failed to load departments.");
+    }
+}
+
+function flattenAssignments(employeeProjects) {
+    return employeeProjects.flatMap((employee) => {
+        const projects = Array.isArray(employee.projects) ? employee.projects : [];
+        return projects.map((project) => ({
+            employeeName: employee.name,
+            departmentName: employee.department_name || "Unassigned",
+            projectId: project.project_id,
+            projectName: project.name || "Unnamed project",
+            hours: Number(project.hours || 0)
+        }));
+    });
+}
+
+function countBy(items, key) {
+    return items.reduce((acc, item) => {
+        const label = item[key] || "Unassigned";
+        acc[label] = (acc[label] || 0) + 1;
+        return acc;
+    }, {});
+}
+
+function sumBy(items, groupKey, valueKey) {
+    return items.reduce((acc, item) => {
+        const label = item[groupKey] || "Unassigned";
+        acc[label] = (acc[label] || 0) + Number(item[valueKey] || 0);
+        return acc;
+    }, {});
+}
+
+function setText(id, value) {
+    const element = document.getElementById(id);
+    if (element) {
+        element.textContent = value;
+    }
+}
+
+function setDashboardLoading(isLoading) {
+    const loader = document.getElementById("dashboardLoading");
+    if (loader) {
+        loader.style.display = isLoading ? "grid" : "none";
+    }
+}
+
+function renderTableLoading(tbody, colspan) {
+    tbody.innerHTML = `
+        <tr>
+            <td colspan="${colspan}" class="empty-cell">
+                <span class="spinner"></span> Loading data...
+            </td>
+        </tr>
+    `;
+}
+
+function renderDepartmentLocationSummary(departments) {
+    const container = document.getElementById("departmentLocationSummary");
+    if (!container) {
+        return;
+    }
+
+    if (!departments.length) {
+        container.innerHTML = `<div class="empty-state">No department locations available.</div>`;
+        return;
+    }
+
+    container.innerHTML = departments.map((department) => `
+        <div class="insight-item">
+            <strong>${escapeHtml(department.department_name)}</strong>
+            <span>${escapeHtml((department.locations || []).length)} locations</span>
+        </div>
+    `).join("");
+}
+
+function shortLabel(label) {
+    const text = String(label || "-");
+    return text.length > 14 ? `${text.slice(0, 12)}...` : text;
 }

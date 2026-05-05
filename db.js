@@ -15,6 +15,10 @@ const db = mysql.createPool({
   queueLimit: 0
 });
 
+const promisePool = db.promise();
+
+db.queryAsync = (query, params = []) => promisePool.query(query, params).then(([rows]) => rows);
+
 db.getConnection((err, connection) => {
   if (err) {
     console.error("Database connection failed:", err.message);
